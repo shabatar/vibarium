@@ -1,0 +1,37 @@
+{
+  "name": "vibarium",
+  "version": "1.0.0",
+  "description": "A cosy, local-first home for your vibe-coded apps. Local AI works out how to run them; you start and stop them all from one page.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.8"
+  },
+  "scripts": {
+    "start": "node server/server.js --open",
+    "serve": "node server/server.js",
+    "test": "node --test \"test/unit/**/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=1 \"test/e2e/**/*.test.js\"",
+    "test:all": "npm test && npm run test:e2e",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=85 --test-coverage-functions=80 --test-coverage-branches=70 \"test/unit/**/*.test.js\"",
+    "lint": "eslint .",
+    "check": "npm run lint && npm run coverage && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "axe-core": "4.14.0",
+    "eslint": "10.14.0",
+    "globals": "17.14.0",
+    "playwright-core": "1.64.1"
+  },
+  "bin": {
+    "vibarium": "server/server.js"
+  },
+  "os": [
+    "darwin"
+  ],
+  "overrides": {
+    "minimatch": "^11.0.3"
+  }
+}

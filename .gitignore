@@ -1,0 +1,15 @@
+node_modules/
+coverage/
+test-results/
+.DS_Store
+*.log
+
+# Anything that may hold secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Exported project setups stay on your computer unless you share them on purpose
+vibarium-config*.json
