@@ -10,6 +10,7 @@
 </head>
 <body>
   <div id="offline" class="offline" role="alert" hidden>Lost touch with Vibarium. Trying to reconnect…</div>
+  <div id="closed" class="offline" role="status" hidden>Vibarium is closed. Your apps keep running. Run <code>npm start</code> to open it again.</div>
 
   <header class="top" id="top">
     <div class="brand">
@@ -23,6 +24,7 @@
       <button class="ghost palette-btn" id="paletteBtn" title="Search apps and actions"><span>Search</span><kbd>⌘K</kbd></button>
       <button class="ghost" id="settingsBtn" title="Local AI and appearance"><span class="dot" id="ollamaDot"></span><span id="ollamaLabel">Local AI</span></button>
       <button class="primary" id="addBtn">Add apps</button>
+      <button class="ghost" id="quitBtn" title="Close Vibarium. Your apps keep running.">Quit</button>
     </div>
   </header>
 

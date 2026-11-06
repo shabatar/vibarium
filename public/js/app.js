@@ -185,6 +185,19 @@ document.addEventListener('change', (e) => {
 $('addBtn').onclick = () => openAdd();
 $('settingsBtn').onclick = openSettings;
 $('paletteBtn').onclick = openPalette;
+$('quitBtn').onclick = async () => {
+  const yes = await confirmBox({ title: 'Quit Vibarium?', body: 'Your apps keep running. Run npm start to open Vibarium again.', confirm: 'Quit', danger: true });
+  if (!yes) return;
+  try {
+    await api('POST', 'quit');
+  } catch (err) {
+    toast(err.message, { bad: true });
+    return;
+  }
+  events.close();
+  $('offline').hidden = true;
+  $('closed').hidden = false;
+};
 $('drawerShade').onclick = closeDrawer;
 $('chatInput').onfocus = () => { ui.chatFocused = true; renderChat(); };
 // Wait a beat, so clicking a suggestion registers before the chips disappear.

@@ -27,7 +27,7 @@ const findEditor = () => EDITORS.find((name) => [
   path.join(process.env.HOME, 'Applications', `${name}.app`),
 ].some((p) => fs.existsSync(p))) || null;
 
-export function createVibarium({ port = PORT, store = new Store(), turnMs } = {}) {
+export function createVibarium({ port = PORT, store = new Store(), turnMs, onQuit } = {}) {
   const supervisor = new Supervisor(store);
   const ollama = new Ollama(() => ollamaUrlFromEnv() || store.settings.ollamaUrl);
   const clients = new Set();
@@ -107,6 +107,7 @@ export function createVibarium({ port = PORT, store = new Store(), turnMs } = {}
     state,
     pushState,
     addClient,
+    quit: () => (onQuit ? onQuit() : vibarium.close()),
   });
 
   const server = http.createServer(async (req, res) => {
@@ -129,7 +130,7 @@ export function createVibarium({ port = PORT, store = new Store(), turnMs } = {}
 
   const timers = [];
 
-  return {
+  const vibarium = {
     server,
     supervisor,
     store,
@@ -164,6 +165,7 @@ export function createVibarium({ port = PORT, store = new Store(), turnMs } = {}
       server.close();
     },
   };
+  return vibarium;
 }
 
 function main() {
@@ -173,7 +175,7 @@ function main() {
   if (process.platform !== 'darwin') console.warn('Vibarium is only tested on macOS. Some features may not work here.');
 
   process.on('unhandledRejection', (err) => console.error('Unhandled problem:', err));
-  const vibarium = createVibarium();
+  const vibarium = createVibarium({ onQuit: () => quit() });
   vibarium.listen().then(() => {
     console.log(`🫙 Vibarium is at ${url}`);
     console.log(`   Data lives in ${vibarium.store.dir}`);

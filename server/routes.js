@@ -34,7 +34,7 @@ const friendlyAiError = (err) => (err.name === 'TimeoutError' || err.name === 'A
   ? new HttpError(504, 'The model took too long to answer. Try again, or pick a smaller one in Settings.')
   : new HttpError(502, err.message));
 
-export function createRoutes({ store, supervisor: sup, ollama, reviews, actions, selfRoot, editor, refreshOllama, ollamaOnline, state, pushState, addClient }) {
+export function createRoutes({ store, supervisor: sup, ollama, reviews, actions, selfRoot, editor, refreshOllama, ollamaOnline, state, pushState, addClient, quit = () => {} }) {
   const hasOwnProcesses = (app) => sup.view(app).services
     .some((s) => !s.elsewhere && ['setup', 'starting', 'running', 'stopping'].includes(s.status));
 
@@ -246,6 +246,12 @@ export function createRoutes({ store, supervisor: sup, ollama, reviews, actions,
 
     stopAll: async () => ({ stopped: await sup.stopAll() }),
 
+    // Answer first, then shut down, so the page hears back.
+    quit: ({ res }) => {
+      res.once('finish', () => setTimeout(quit, 50));
+      return { ok: true };
+    },
+
     exportAll: ({ res }) => sendExport(res, store.apps),
 
     previewImport: ({ body }) => ({ items: assessImport(body.config).map(describeAssessment) }),
@@ -401,6 +407,7 @@ export function createRoutes({ store, supervisor: sup, ollama, reviews, actions,
     ['PUT', 'settings', handlers.putSettings],
     ['POST', 'chat', handlers.chat],
     ['POST', 'stop-all', handlers.stopAll],
+    ['POST', 'quit', handlers.quit],
     ['DELETE', 'apps/:id', handlers.removeApp],
     ['GET', 'apps/:id/export', handlers.exportApp],
     ['POST', 'apps/:id/start', handlers.start],
