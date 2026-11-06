@@ -185,6 +185,7 @@ document.addEventListener('change', (e) => {
 $('addBtn').onclick = () => openAdd();
 $('settingsBtn').onclick = openSettings;
 $('paletteBtn').onclick = openPalette;
+$('logsBtn').onclick = () => api('POST', 'logs/open').catch((err) => toast(err.message, { bad: true }));
 $('quitBtn').onclick = async () => {
   const yes = await confirmBox({ title: 'Quit Vibarium?', body: 'Your apps keep running. Run npm start to open Vibarium again.', confirm: 'Quit', danger: true });
   if (!yes) return;

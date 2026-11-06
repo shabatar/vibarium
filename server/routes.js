@@ -309,6 +309,13 @@ export function createRoutes({ store, supervisor: sup, ollama, reviews, actions,
       return { ok: true };
     },
 
+    openOwnLogs: () => {
+      const file = path.join(store.dir, 'vibarium.log');
+      if (!fs.existsSync(file)) fs.writeFileSync(file, '', { mode: 0o600 });
+      execFile('open', [file], () => {});
+      return { ok: true };
+    },
+
     reveal: ({ app }) => {
       execFile('open', [app.path], () => {});
       return { ok: true };
@@ -408,6 +415,7 @@ export function createRoutes({ store, supervisor: sup, ollama, reviews, actions,
     ['POST', 'chat', handlers.chat],
     ['POST', 'stop-all', handlers.stopAll],
     ['POST', 'quit', handlers.quit],
+    ['POST', 'logs/open', handlers.openOwnLogs],
     ['DELETE', 'apps/:id', handlers.removeApp],
     ['GET', 'apps/:id/export', handlers.exportApp],
     ['POST', 'apps/:id/start', handlers.start],

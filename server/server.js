@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import util from 'node:util';
 import { helperActions } from './actions.js';
 import { HttpError, guardRequest, sendJson, serveStatic, startEventStream } from './http.js';
 import { Ollama, ollamaUrlFromEnv, pickModel } from './ollama.js';
@@ -168,6 +169,26 @@ export function createVibarium({ port = PORT, store = new Store(), turnMs, onQui
   return vibarium;
 }
 
+const LOG_MAX_BYTES = 5 * 1024 * 1024;
+
+// Copy everything Vibarium prints into a file, so the Logs button has something to show.
+function keepLog(dir) {
+  const file = path.join(dir, 'vibarium.log');
+  try {
+    if (fs.statSync(file).size > LOG_MAX_BYTES) fs.truncateSync(file, 0);
+  } catch { /* no log yet */ }
+  for (const level of ['log', 'warn', 'error']) {
+    const original = console[level].bind(console);
+    console[level] = (...args) => {
+      original(...args);
+      const text = args.map((a) => (typeof a === 'string' ? a : util.inspect(a))).join(' ');
+      try {
+        fs.appendFileSync(file, `${new Date().toISOString()} ${text}\n`, { mode: 0o600 });
+      } catch { /* logging must never take Vibarium down */ }
+    };
+  }
+}
+
 function main() {
   const url = `http://localhost:${PORT}`;
   const shouldOpen = process.argv.includes('--open');
@@ -176,6 +197,7 @@ function main() {
 
   process.on('unhandledRejection', (err) => console.error('Unhandled problem:', err));
   const vibarium = createVibarium({ onQuit: () => quit() });
+  keepLog(vibarium.store.dir);
   vibarium.listen().then(() => {
     console.log(`🫙 Vibarium is at ${url}`);
     console.log(`   Data lives in ${vibarium.store.dir}`);
