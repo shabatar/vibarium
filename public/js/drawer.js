@@ -84,8 +84,35 @@ function serviceHtml(app, s) {
         <button class="ghost small" data-act="show-logs" data-svc="${esc(s.name)}">Logs</button>
         ${failed ? `<button class="${dx === 'loading' ? 'ghost small is-busy' : 'ghost small'}" data-act="diagnose" data-id="${app.id}" data-svc="${esc(s.name)}" ${busyAttr(dx === 'loading')}>${dx === 'loading' ? 'Thinking…' : 'Ask AI why'}</button>` : ''}
       </div>
-      ${dx && dx !== 'loading' ? `<div class="callout busy mt"><p><strong>The AI's best guess:</strong> ${esc(dx)}</p></div>` : ''}
+      ${diagnosisHtml(dx)}
     </section>`;
+}
+
+// What Vibarium worked out from the facts, and the AI's take when it had one.
+export function diagnosisHtml(dx) {
+  if (!dx || dx === 'loading') return '';
+  const clues = dx.clues?.length ? `<p><strong>What the facts say:</strong></p><ul class="clues">${dx.clues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : '';
+  const ai = dx.text ? `<p class="dx-text"><strong>The AI's best guess:</strong>\n${esc(dx.text)}</p>` : '';
+  const note = dx.note ? `<p class="muted">${esc(dx.note)}</p>` : '';
+  return clues || ai ? `<div class="callout busy mt">${clues}${ai}${note}</div>` : '';
+}
+
+// The last stop left something running: what, why, and what you can do about it.
+function stopProblemHtml(app) {
+  const problem = app.stopProblem;
+  if (!problem) return '';
+  const dx = ui.diagnosis[`${app.id}/:stop`];
+  const n = problem.leftovers.length;
+  const items = problem.leftovers.map((l) => `<li><code>${esc(l.name)}</code> <span class="muted">${l.pid ? `pid ${Number(l.pid)}` : 'container'}${l.ports?.length ? ` · :${l.ports.map(Number).join(', :')}` : ''}</span><br><span>${esc(l.reason)}</span></li>`).join('');
+  return `<div class="callout bad" data-k="stop-problem">
+    <p><strong>${esc(app.name)} didn't fully stop.</strong> ${n === 1 ? 'One thing is' : `${n} things are`} still running:</p>
+    <ul class="leftovers">${items}</ul>
+    <div class="svc-actions">
+      <button class="soft small" data-act="stop" data-id="${app.id}" ${busyAttr(ui.busy.has(app.id))}>Stop again</button>
+      <button class="${dx === 'loading' ? 'ghost small is-busy' : 'ghost small'}" data-act="explain-stop" data-id="${app.id}" ${busyAttr(dx === 'loading')}>${dx === 'loading' ? 'Thinking…' : 'Ask AI why'}</button>
+    </div>
+    ${diagnosisHtml(dx)}
+  </div>`;
 }
 
 function toggle(app, opt, label, help) {
@@ -96,6 +123,7 @@ function overviewTab(app) {
   const parts = [];
   const status = statusOf(app);
   if (status === 'reviewing') parts.push(reviewPanel(app));
+  parts.push(stopProblemHtml(app));
   if (status === 'needs-approval' || status === 'no-plan') {
     parts.push(`<div class="callout" data-k="ask"><p>${status === 'no-plan' ? "The AI couldn't work out how to run this. You can tell it more, or write the plan yourself." : 'A plan is ready. Check the commands before anything runs.'}</p>
       <div class="svc-actions"><button class="primary small" data-act="tab" data-tab="plan">Open the plan</button></div></div>`);

@@ -53,7 +53,8 @@ function cardAction(app, status, ports) {
   if (isUp(app)) {
     return `${ports[0] ? `<a class="primary small" href="${portUrl(ports[0])}" target="_blank" rel="noopener noreferrer" aria-label="Open ${name}">Open ↗</a>` : ''}
       <button class="soft small" data-act="stop" data-id="${id}" ${busyAttr(busy)} aria-label="Stop ${name}">Stop</button>
-      ${app.approved ? `<button class="ghost small" data-act="restart" data-id="${id}" ${busyAttr(busy)} aria-label="Restart ${name}">Restart</button>` : ''}`;
+      ${app.stopProblem ? `<button class="ghost small" data-act="explain-stop" data-id="${id}" aria-label="Why is ${name} still running?">Why still on?</button>`
+    : app.approved ? `<button class="ghost small" data-act="restart" data-id="${id}" ${busyAttr(busy)} aria-label="Restart ${name}">Restart</button>` : ''}`;
   }
   if (bad) {
     return `<button class="primary small" data-act="start" data-id="${id}" ${busyAttr(busy)} aria-label="Try ${name} again">Try again</button>

@@ -231,6 +231,9 @@ main { max-width: 1280px; margin: 0 auto; padding: 10px 24px; }
 .callout.busy { background: var(--busy-soft); }
 .callout.bad { background: var(--bad-soft); }
 .callout .svc-actions { margin-top: 8px; }
+.callout ul.clues, .callout ul.leftovers { margin: 6px 0 0; padding-left: 18px; }
+.callout ul.leftovers li + li, .callout ul.clues li + li { margin-top: 6px; }
+.callout .dx-text { white-space: pre-wrap; margin-top: 8px; }
 .crash-line { font-family: var(--mono); font-size: 12.5px; margin-top: 4px; overflow-wrap: anywhere; }
 .flags { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; }
 .flags li { display: flex; gap: 7px; }

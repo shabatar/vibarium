@@ -1,5 +1,6 @@
 // Things you can do to an app.
 import { confirmBox } from './dialogs.js';
+import { openDrawer } from './drawer.js';
 import { plural } from './format.js';
 import { render } from './render.js';
 import { act, api, appById, isUp, toast, ui } from './state.js';
@@ -13,8 +14,11 @@ export function stopApp(id, service) {
   const app = appById(id);
   const name = app?.name;
   return act(id, async () => {
-    await api('POST', `apps/${id}/stop`, { service });
-    if (!service && app?.approved) {
+    const out = await api('POST', `apps/${id}/stop`, { service });
+    if (out.leftovers?.length) {
+      const what = out.leftovers.length === 1 ? 'one process is' : `${out.leftovers.length} processes are`;
+      toast(`${name} didn't fully stop: ${what} still running.`, { bad: true, action: { label: 'Why?', fn: () => explainStop(id) } });
+    } else if (!service && app?.approved) {
       toast(`${name} stopped`, { action: { label: 'Undo', fn: () => startApp(id) } });
     }
   }, { status: service ? undefined : 'stopping' });
@@ -50,12 +54,19 @@ export function startEverything() {
   toast(list.length ? `Starting ${plural(list.length, 'app')}…` : 'Nothing to start.');
 }
 
-export function diagnose(id, service) {
-  const k = `${id}/${service}`;
+// Opens the app and asks why its last stop left things running.
+export function explainStop(id) {
+  if (ui.openId !== id) openDrawer(id);
+  diagnose(id, null, 'stop');
+}
+
+// The answer is { text, clues, note, model }: clues come from the facts, text from the AI.
+export function diagnose(id, service, kind = 'crash') {
+  const k = kind === 'stop' ? `${id}/:stop` : `${id}/${service}`;
   ui.diagnosis[k] = 'loading';
   render();
-  api('POST', `apps/${id}/diagnose`, { service }).then(({ text }) => {
-    ui.diagnosis[k] = text;
+  api('POST', `apps/${id}/diagnose`, { service, kind }).then((answer) => {
+    ui.diagnosis[k] = answer;
   }).catch((err) => {
     delete ui.diagnosis[k];
     toast(err.message, { bad: true });

@@ -75,6 +75,11 @@ export async function snapshot() {
   return { procs, listeners, cwds, at: Date.now() };
 }
 
+// Just the process list: cheap enough to call several times while something shuts down.
+export async function processes() {
+  return parsePs(await sh('ps', ['-axo', 'pid=,ppid=,pgid=,rss=,%cpu=,etime=,command=']));
+}
+
 // A pid plus all of its descendants.
 export function descendants(procs, rootPid) {
   const kids = new Map();

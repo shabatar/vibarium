@@ -1,6 +1,6 @@
 // Entry point: wires up events and starts listening for state.
 import { logo } from './critter.js';
-import { diagnose, restartApp, startApp, startEverything, stopApp, stopEverything } from './actions.js';
+import { diagnose, explainStop, restartApp, startApp, startEverything, stopApp, stopEverything } from './actions.js';
 import { renderGrid } from './cards.js';
 import { renderChat, sendChat } from './chat.js';
 import { applyTheme, confirmBox, loadSuggestions, openAdd, openReviewAll, openSettings, promptBox } from './dialogs.js';
@@ -111,6 +111,7 @@ const ACTIONS = {
   },
   diagnose: (d) => diagnose(d.id, d.svc),
   'ask-why': (d) => { openDrawer(d.id); diagnose(d.id, d.svc); },
+  'explain-stop': (d) => explainStop(d.id),
   'edit-plan': () => { ui.editing = true; renderDrawer(); },
   'cancel-edit': () => { ui.editing = false; renderDrawer(); },
   'add-svc': (d, el) => {

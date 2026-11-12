@@ -97,6 +97,8 @@ flow('a crash shows the reason, and the AI can explain it', async (t) => {
   await page.locator('.crash-line', { hasText: "Cannot find module 'some-package'" }).waitFor();
   await page.locator('.tabpanel').getByRole('button', { name: 'Ask AI why' }).click();
   await page.getByText("The AI's best guess:").waitFor();
+  await page.locator('.dx-text', { hasText: 'Fix: add it' }).waitFor();
+  await page.locator('.clues', { hasText: '"some-package"' }).waitFor();
   await closeDrawer(page);
   await card(page, 'broken').locator('.card-note.bad', { hasText: 'Cannot find module' }).waitFor();
   assert.match(await page.title(), /^\(1\) Vibarium$/);

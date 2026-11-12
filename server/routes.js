@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { diagnose, helper } from './agent.js';
+import { crashClues, describeLeftovers, stopClues } from './investigate.js';
 import { applyOptions, assessConfig, buildExport, describeAssessment } from './config.js';
 import { HttpError, SECURITY_HEADERS, readJsonBody, startEventStream } from './http.js';
 import { followLog, tailLog } from './logs.js';
@@ -378,21 +379,44 @@ export function createRoutes({ store, supervisor: sup, ollama, reviews, actions,
       return undefined;
     },
 
+    // Why a service failed, or why a stop left things running. Clues come from the facts
+    // and work without AI. With Ollama on, the model also reads the log and project files.
     diagnose: async ({ app, body }) => {
-      const service = sup.view(app).services.find((s) => s.name === body.service);
+      const view = sup.view(app);
+      const kind = body.kind === 'stop' ? 'stop' : 'crash';
+      const problem = kind === 'stop' ? view.stopProblem : null;
+      if (kind === 'stop' && !problem) throw new HttpError(409, 'Everything from the last stop has gone now.');
+      const service = view.services.find((s) => s.name === (body.service || problem?.service)) || (kind === 'stop' ? view.services[0] : null);
       if (!service) throw new HttpError(404, 'No such service.');
-      await requireOllama('Ollama is not running.');
       const logs = tailLog(sup.logPath(app.id, service.name), DIAGNOSIS_LOG_BYTES);
-      if (!logs.trim()) throw new HttpError(409, 'No logs to look at yet.');
       let declared = null;
       try {
         const pkg = JSON.parse(fs.readFileSync(path.join(app.path, service.cwd, 'package.json'), 'utf8'));
         declared = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).join(', ') || 'none';
       } catch { /* not a Node service */ }
+      const clues = kind === 'stop' ? stopClues(problem) : crashClues({ service, logs, declared });
+
+      await refreshOllama();
+      if (!ollamaOnline()) {
+        if (clues.length) return { text: null, clues, model: null, note: 'Ollama is off, so this is only what the facts say.' };
+        throw new HttpError(503, 'Ollama is not running.');
+      }
+      if (kind === 'crash' && !logs.trim() && !clues.length) throw new HttpError(409, 'No logs to look at yet.');
       try {
-        return await diagnose({
-          ollama, model: store.settings.chatModel, appName: app.name, service, logs, declared, signal: AbortSignal.timeout(DIAGNOSIS_TIMEOUT_MS),
+        const out = await diagnose({
+          ollama,
+          model: store.settings.chatModel,
+          appName: app.name,
+          appDir: app.path,
+          service,
+          logs,
+          declared,
+          clues,
+          kind,
+          leftovers: describeLeftovers(problem),
+          signal: AbortSignal.timeout(DIAGNOSIS_TIMEOUT_MS),
         });
+        return { ...out, clues };
       } catch (err) {
         throw friendlyAiError(err);
       }

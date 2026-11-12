@@ -253,6 +253,7 @@ test('chat and diagnosis explain themselves when Ollama is off', async (t) => {
   const { id } = await setupApp(call, root);
   assert.equal((await call('POST', 'chat', { message: 'hi' })).status, 503);
   assert.equal((await call('POST', `apps/${id}/diagnose`, { service: 'nope' })).status, 404);
+  assert.equal((await call('POST', `apps/${id}/diagnose`, { kind: 'stop' })).status, 409, 'nothing was left by a stop');
 });
 
 test('a second copy on the same port changes nothing', async (t) => {

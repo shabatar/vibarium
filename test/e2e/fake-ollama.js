@@ -23,6 +23,10 @@ function reply(body) {
     if (last.role === 'tool') return toolCall('submit_plan', planFor(facts));
     return toolCall('read_file', { path: 'package.json' });
   }
+  if (system.startsWith('You help someone')) {
+    if (tools && last.role !== 'tool') return toolCall('read_file', { path: 'package.json' });
+    return say('What happened: the bot needs a package that is missing.\nFix: add it and try again.');
+  }
   if (tools) {
     if (last.role === 'tool') return say(`Done. ${last.content}`);
     const stop = last.content.match(/^stop (.+)$/i);

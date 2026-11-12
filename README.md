@@ -24,7 +24,8 @@ Needs Node 22+ and macOS (it uses `lsof`, `ps` and the native folder picker). Th
 
 - Status, ports, uptime, memory, CPU and processes
 - Live logs with filtering, an errors-only view and clickable local links
-- On a crash: the line that explains it, plus **Ask AI why** for a suggested fix
+- On a crash: the line that explains it, clues read from the facts, and **Ask AI why**, where the local AI can read the project's files before suggesting a fix
+- If a stop doesn't finish: what's still running and why (say, something outside the app restarts it), **Stop again**, and **Ask AI why**
 - If a port is taken: who has it, and a button to stop them and carry on
 - Options to start with Vibarium, restart after a crash (up to 3 tries), and pin to the top
 - Shortcuts to Finder, Terminal and your editor
@@ -60,7 +61,7 @@ Choose them in Settings. Automatic picks the largest tool-capable model up to 30
 
 Vibarium runs commands on your computer, so the AI never decides what runs: every plan needs your approval. The reviewing AI can only read inside the app's folder and can't open secrets, and the chat has no shell. Other websites can't reach the server, all AI runs through your local Ollama, and your data folder is readable only by you. [SECURITY.md](SECURITY.md) has the details and the limits.
 
-Stopping an app started elsewhere only signals the running process and its children, so your terminal is safe. Removing an app never touches its files.
+Stopping an app started elsewhere signals the app's own processes, including a watcher that would restart it, but never a shell, terminal, editor or anything outside the app's folder, so your terminal is safe. After every stop Vibarium checks that it worked and tells you about anything left over. Removing an app never touches its files.
 
 ## Limits
 

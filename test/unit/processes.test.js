@@ -382,3 +382,83 @@ test('an app picked up after a restart that then dies counts as crashed, and can
   assert.match(crashed.error, /stopped unexpectedly/);
   await waitFor(async () => { await again.tick(); return fs.existsSync(path.join(appDir, 'restarted.txt')); }, 10000, 'restarted');
 });
+
+// A dev watcher: runs the server and starts it again whenever it exits.
+const watcherJs = (script) => `
+  const { spawn } = require('child_process');
+  const run = () => spawn(process.execPath, [${JSON.stringify(script)}], { stdio: 'ignore', cwd: __dirname }).on('exit', run);
+  run();
+`;
+
+test('stopping an app started elsewhere also stops the watcher that would restart it', async (t) => {
+  const port = await freePort();
+  const { sup, app, appDir } = setup(t, { services: [svc({ port, command: 'node watcher.js' })] });
+  write(appDir, { 'server.js': serverJs(port), 'watcher.js': watcherJs('server.js') });
+  const outside = spawn('node', ['watcher.js'], { cwd: appDir, stdio: 'ignore' });
+  t.after(() => outside.kill('SIGKILL'));
+
+  await waitFor(async () => {
+    await sup.tick();
+    return sup.view(app).services[0].ports.includes(port);
+  }, 10000, 'external detection');
+  // The watcher counts as part of the app, not just the server under it.
+  assert.ok(sup.view(app).services[0].pids.includes(outside.pid));
+
+  const out = await sup.stop('a1');
+  assert.deepEqual(out.leftovers, []);
+  await waitFor(() => outside.exitCode !== null || outside.signalCode !== null, 8000, 'watcher exit');
+  await assert.rejects(fetch(`http://127.0.0.1:${port}`));
+  assert.equal(sup.view(app).status, 'stopped');
+});
+
+test('a worker that detaches itself is still seen as the app, and stopped with it', async (t) => {
+  const { sup, app, appDir } = setup(t, { services: [svc({ command: 'node launcher.js' })] });
+  write(appDir, {
+    'launcher.js': "require('child_process').spawn(process.execPath, ['worker.js'], { detached: true, stdio: 'ignore' }).unref();",
+    'worker.js': "require('fs').writeFileSync('worker.pid', String(process.pid)); setInterval(() => {}, 1000);",
+  });
+  await sup.start('a1');
+  const pidFile = path.join(appDir, 'worker.pid');
+  const worker = +(await waitFor(() => fs.existsSync(pidFile) && fs.readFileSync(pidFile, 'utf8').trim(), 5000, 'worker'));
+  t.after(() => { try { process.kill(worker, 'SIGKILL'); } catch { /* gone */ } });
+
+  const v = await waitFor(async () => {
+    await sup.tick();
+    const view = sup.view(app);
+    return view.services[0].pids.includes(worker) && view.services[0].status === 'running' ? view : null;
+  }, 8000, 'worker counted');
+  assert.equal(v.services[0].note, null);
+
+  const out = await sup.stop('a1');
+  assert.deepEqual(out.leftovers, []);
+  assert.throws(() => process.kill(worker, 0), /ESRCH/);
+  assert.equal(sup.view(app).status, 'stopped');
+});
+
+test('something outside the app that keeps restarting it is reported, not hidden', async (t) => {
+  const port = await freePort();
+  const { sup, app, appDir, root } = setup(t, { services: [svc({ port })] });
+  write(appDir, { 'server.js': serverJs(port) });
+  write(root, { 'keeper.js': watcherJs(path.join(appDir, 'server.js')).replace('cwd: __dirname', `cwd: ${JSON.stringify(appDir)}`) });
+  // The keeper lives outside the app, so Vibarium must not climb up to it.
+  const keeper = spawn('node', ['keeper.js'], { cwd: root, stdio: 'ignore' });
+  t.after(() => keeper.kill('SIGKILL'));
+
+  await waitFor(async () => {
+    await sup.tick();
+    return sup.view(app).services[0].ports.includes(port);
+  }, 10000, 'external detection');
+
+  const out = await sup.stop('a1');
+  assert.equal(keeper.exitCode, null, 'the keeper outside the app is left alone');
+  assert.ok(out.leftovers.length > 0);
+  const left = out.leftovers.find((l) => l.parent.pid === keeper.pid);
+  assert.ok(left, 'the restarted server is named');
+  assert.match(left.reason, /restarts it/);
+  assert.equal(left.canStop, false);
+  assert.ok(sup.view(app).stopProblem.leftovers.length > 0);
+
+  keeper.kill('SIGKILL');
+  await sup.stop('a1');
+  assert.equal(sup.view(app).stopProblem, null);
+});

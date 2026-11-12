@@ -14,7 +14,9 @@ Vibarium starts programs on your computer, so these are the guarantees it's buil
 | An imported config contains something harmful | An import can never approve a plan. Commands are shown first, and flagged ones start unticked. |
 | An exported config leaks a secret | Secret-looking values in commands are replaced with `<redacted>`, and logs, process ids and AI transcripts are left out. |
 | Other accounts on the machine read your logs | The data folder is readable only by you. |
-| A reused process id gets the wrong program stopped | Saved process ids are checked against the process's group and age before they're trusted. |
+| A reused process id gets the wrong program stopped | Saved process ids are checked against the process's group and age before they're trusted, and remembered ones must still run the same command. |
+| A stop climbs into your terminal or editor | Climbing from an app's process up to the watcher that started it stops at shells, terminals, editors, launchd and anything outside the app's folder. Something restarted by a program outside the app is reported, not stopped again. |
+| "Ask AI why" leaks or runs something | The doctor has the same read-only file access as the reviewer, inside the app's folder and never secrets, and no way to run anything. |
 | App output injects code into the page | All text is escaped, and the content security policy allows no inline scripts or styles. |
 
 ## What it can't protect you from
