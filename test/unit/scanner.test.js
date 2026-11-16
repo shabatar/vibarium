@@ -201,7 +201,12 @@ test('scout retries a rejected plan, passing the reason back to the model', asyn
 test('a model turn that hangs falls back to a best guess instead of waiting forever', async (t) => {
   const root = tempDir(t);
   write(root, { 'package.json': { scripts: { start: 'x' } } });
-  const hang = ({ signal }) => new Promise((_, reject) => { signal.addEventListener('abort', () => reject(signal.reason)); });
+  // Like a real request, the hang keeps Node alive. AbortSignal.timeout's own timer doesn't,
+  // and without this Node 22 can end the test while the promise is still pending.
+  const hang = ({ signal }) => new Promise((_, reject) => {
+    const alive = setInterval(() => {}, 1000);
+    signal.addEventListener('abort', () => { clearInterval(alive); reject(signal.reason); });
+  });
   const out = await scout({ ollama: fakeOllama(hang), appDir: root, model: 'm', turnMs: 30 });
   assert.equal(out.source, 'heuristic');
   assert.match(out.note, /took too long/);
